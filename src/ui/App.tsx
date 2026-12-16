@@ -1,7 +1,10 @@
 import { Card } from './Card'
+import { ChangeNav } from './ChangeNav'
 import { useState } from 'react'
 import { CardList } from './CardList'
 import { TextSize } from './TextSize'
+import { UndoRedoButtons, useUndoRedoShortcuts } from './UndoRedo'
+import { scrollToSegment } from './scroll'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
@@ -34,14 +37,27 @@ export function App() {
     }
   }
 
+  const changedSegments = new Set(studio?.changes().segments)
+
+  function onHistoryStep(step: { studio: Studio; at: number | null }) {
+    if (step.studio === studio) return
+    setStudio(step.studio)
+    if (step.at !== null) {
+      setCursor({ segment: step.at, offset: 0 })
+      scrollToSegment(step.at)
+    } else setCursor(null)
+  }
+  useUndoRedoShortcuts(studio, onHistoryStep)
+  const notesOmitted = studio ? studio.export(format).notesOmitted : 0
+
   return (
     <main>
       <h1>BoSegmentation Studio</h1>
       <label className="upload">
-        Upload a .txt or .md Document
+        Upload a .txt, .md or .json Document
         <input
           type="file"
-          accept=".txt,.md"
+          accept=".txt,.md,.json"
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (f) void onFile(f)
@@ -55,14 +71,22 @@ export function App() {
           <div className="toolbar">
             <strong>{studio.fileName}</strong>
             <span>{studio.segments.length} Segments</span>
+            <ChangeNav studio={studio} />
+            <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
             <label>
               Export as{' '}
               <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
                 <option value="txt">.txt</option>
                 <option value="md">.md</option>
+                <option value="json">.json</option>
               </select>
             </label>
             <TextSize />
+            {notesOmitted > 0 && (
+              <span role="status" className="warning">
+                {notesOmitted} {notesOmitted === 1 ? 'Note' : 'Notes'} will not be included
+              </span>
+            )}
             <button
               onClick={() => {
                 const out = studio.export(format)
@@ -80,6 +104,7 @@ export function App() {
                 {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null); revealSegment(i - 1) }} />}
                 <Card
                   index={i}
+                  changed={changedSegments.has(i)}
                   segment={studio.segments[i]}
                   cursor={cursor?.segment === i ? cursor.offset : null}
                   onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}

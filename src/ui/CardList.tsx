@@ -1,19 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 
-type Align = 'auto' | 'start' | 'center' | 'end'
-
-let activeScroll: ((index: number, align?: Align) => void) | null = null
-
-/**
- * Scroll the card list so Segment `index` (0-based) is on screen. Works even
- * when the card is not rendered (the list is virtualised). `align` defaults to
- * 'auto': do nothing if the card is already visible, otherwise bring it in
- * with the least movement. No-op when no Document is loaded.
- */
-export function scrollToSegment(index: number, align: Align = 'auto'): void {
-  activeScroll?.(index, align)
-}
+import { registerScroll, type Align } from './scroll'
 
 /** Height of the sticky toolbar, so a revealed card is not hidden behind it. */
 const TOOLBAR_PAD = 56
@@ -46,10 +34,7 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
   scrollRef.current = scroll
 
   useLayoutEffect(() => {
-    activeScroll = (i, a) => scrollRef.current(i, a)
-    return () => {
-      activeScroll = null
-    }
+    return registerScroll((i, a) => scrollRef.current(i, a))
   }, [])
 
   const token = reveal?.token
