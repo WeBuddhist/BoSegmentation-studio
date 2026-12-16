@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { caretAtCardStart, MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
 function download(text: string, fileName: string) {
@@ -65,14 +66,25 @@ export function App() {
           </div>
           <ol className="cards">
             {studio.segments.map((seg, i) => (
-              <li key={i} className="card">
+              <Fragment key={i}>
+              {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={setStudio} />}
+              <li className="card">
                 <span className="num">{i + 1}</span>
-                <div className="text">
+                <div
+                  className="text"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    const atStart = caretAtCardStart(e.currentTarget)
+                    const next = mergeOnBackspace(studio, i, atStart ? 0 : -1, e)
+                    if (next) setStudio(next)
+                  }}
+                >
                   {seg.text.split('\n').map((line, j) => (
                     <div key={j} className="line">{line}</div>
                   ))}
                 </div>
               </li>
+              </Fragment>
             ))}
           </ol>
         </>

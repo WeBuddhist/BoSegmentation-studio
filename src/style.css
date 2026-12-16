@@ -7,3 +7,6 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
 .num { color: #888; min-width: 2.5rem; text-align: right; }
 .text { font-family: 'Noto Serif Tibetan', serif; font-size: 1.5rem; line-height: 2; white-space: pre-wrap; }
 .line { min-height: 1em; }
+.merge-control { display: flex; gap: .5rem; justify-content: center; opacity: .5; }
+.merge-control:hover, .merge-control:focus-within { opacity: 1; }
+.merge-control button { font-size: .75rem; }
