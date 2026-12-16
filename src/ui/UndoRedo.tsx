@@ -29,6 +29,8 @@ export function useUndoRedoShortcuts(studio: Studio | null, onStep: (step: Step)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z') return
+      // Inside a Note box, Ctrl+Z is the browser's own text undo.
+      if (e.target instanceof HTMLElement && e.target.closest('textarea, input')) return
       const { studio, onStep } = latest.current
       if (!studio) return
       e.preventDefault()
