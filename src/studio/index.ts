@@ -11,6 +11,7 @@
  */
 
 import { computeChanges, type Changes } from './changes'
+import { redoState, undoState, type ChangeLocation } from './history'
 import { applyMerge, mergeExists, type MergeCommand } from './merge'
 
 /** Ticket 08 adds 'json'. */
@@ -120,6 +121,26 @@ export class Studio {
   /** Added/removed Boundaries versus the Original Segmentation, and which Segments changed. */
   changes(): Changes {
     return computeChanges(this.state.original.segments, this.segments)
+  }
+
+  get canUndo(): boolean {
+    return this.state.commands.length > 0
+  }
+
+  get canRedo(): boolean {
+    return this.state.redo.length > 0
+  }
+
+  /** Undo the last command. `at` is the Segment index where it happened (null if nothing to undo). */
+  undo(): { studio: Studio; at: ChangeLocation } {
+    const r = undoState(this.state)
+    return r ? { studio: new Studio(r.state), at: r.at } : { studio: this, at: null }
+  }
+
+  /** Redo the last undone command. `at` is the Segment index where it happened (null if nothing to redo). */
+  redo(): { studio: Studio; at: ChangeLocation } {
+    const r = redoState(this.state)
+    return r ? { studio: new Studio(r.state), at: r.at } : { studio: this, at: null }
   }
 
   export(format: ExportFormat = this.format): ExportResult {

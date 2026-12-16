@@ -1,6 +1,7 @@
 import { Card } from './Card'
 import { ChangeNav } from './ChangeNav'
 import { Fragment, useState } from 'react'
+import { UndoRedoButtons, scrollToSegment, useUndoRedoShortcuts } from './UndoRedo'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
@@ -33,6 +34,16 @@ export function App() {
 
   const changedSegments = new Set(studio?.changes().segments)
 
+  function onHistoryStep(step: { studio: Studio; at: number | null }) {
+    if (step.studio === studio) return
+    setStudio(step.studio)
+    if (step.at !== null) {
+      setCursor({ segment: step.at, offset: 0 })
+      scrollToSegment(step.at)
+    } else setCursor(null)
+  }
+  useUndoRedoShortcuts(studio, onHistoryStep)
+
   return (
     <main>
       <h1>BoSegmentation Studio</h1>
@@ -55,6 +66,7 @@ export function App() {
             <strong>{studio.fileName}</strong>
             <span>{studio.segments.length} Segments</span>
             <ChangeNav studio={studio} />
+            <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
             <label>
               Export as{' '}
               <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
