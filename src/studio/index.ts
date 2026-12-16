@@ -143,6 +143,11 @@ export class Studio {
     return r ? { studio: new Studio(r.state), at: r.at } : { studio: this, at: null }
   }
 
+  /** The whole state as a plain, JSON-serialisable value (Document, Notes, commands, redo list). */
+  snapshot(): StudioState {
+    return JSON.parse(JSON.stringify(this.state)) as StudioState
+  }
+
   export(format: ExportFormat = this.format): ExportResult {
     const dot = this.fileName.lastIndexOf('.')
     const base = dot > 0 ? this.fileName.slice(0, dot) : this.fileName
@@ -210,4 +215,45 @@ export function loadDocument(bytes: Uint8Array, fileName: string): LoadResult {
       redo: [],
     }),
   }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function validSegments(v: unknown): v is Segment[] {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((s) => isObject(s) && typeof s.text === 'string' && (s.note === undefined || typeof s.note === 'string'))
+  )
+}
+
+/** Replay `commands` from `segments`; null if any is malformed or no longer applies. */
+function replayValid(segments: readonly Segment[], commands: unknown[]): boolean {
+  let current = segments
+  for (const c of commands) {
+    if (!isObject(c) || typeof c.type !== 'string') return false
+    let next: readonly Segment[] | undefined
+    try {
+      next = apply(current, c as unknown as Command)
+    } catch {
+      return false
+    }
+    if (!Array.isArray(next) || ((c.type === 'split' || c.type === 'merge') && next === current)) return false
+    current = next
+  }
+  return true
+}
+
+/** Rebuild a Studio from a snapshot value; null if it is missing, corrupt or inconsistent. */
+export function restoreStudio(value: unknown): Studio | null {
+  if (!isObject(value) || !isObject(value.original)) return null
+  const { original, commands, redo } = value
+  const { fileName, format, segments } = original
+  if (typeof fileName !== 'string' || (format !== 'txt' && format !== 'md' && format !== 'json')) return null
+  if (!validSegments(segments) || !Array.isArray(commands) || !Array.isArray(redo)) return null
+  if (!replayValid(segments, commands)) return null
+  // Redo commands apply on top of the replayed commands, in reverse order.
+  const applied = commands.reduce<readonly Segment[]>((acc, c) => apply(acc, c as Command), segments)
+  if (!replayValid(applied, [...redo].reverse())) return null
+  return new Studio({ original: { fileName, format, segments }, commands: commands as Command[], redo: redo as Command[] })
 }

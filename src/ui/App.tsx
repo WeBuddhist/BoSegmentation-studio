@@ -1,6 +1,7 @@
 import { Card } from './Card'
 import { ChangeNav } from './ChangeNav'
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import { loadSession, saveSession } from './savedSession'
 import { UndoRedoButtons, scrollToSegment, useUndoRedoShortcuts } from './UndoRedo'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
@@ -15,12 +16,17 @@ function download(text: string, fileName: string) {
 }
 
 export function App() {
-  const [studio, setStudio] = useState<Studio | null>(null)
+  const [studio, setStudio] = useState<Studio | null>(() => loadSession())
   const [error, setError] = useState<LoadError | null>(null)
-  const [format, setFormat] = useState<ExportFormat>('txt')
+  const [format, setFormat] = useState<ExportFormat>(() => studio?.format ?? 'txt')
   const [cursor, setCursor] = useState<{ segment: number; offset: number } | null>(null)
 
+  useEffect(() => {
+    if (studio) saveSession(studio)
+  }, [studio])
+
   async function onFile(file: File) {
+    if (studio && !window.confirm(`"${studio.fileName}" is open. Loading a new file replaces it. Export your work first if you want to keep it. Continue?`)) return
     const result = loadDocument(new Uint8Array(await file.arrayBuffer()), file.name)
     if (result.ok) {
       setStudio(result.studio)
@@ -64,7 +70,7 @@ export function App() {
       {studio && (
         <>
           <div className="toolbar">
-            <strong>{studio.fileName}</strong>
+            <strong title="Current Document">{studio.fileName}</strong>
             <span>{studio.segments.length} Segments</span>
             <ChangeNav studio={studio} />
             <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
