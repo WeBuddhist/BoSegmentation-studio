@@ -1,5 +1,7 @@
-import { useState } from 'react'
 import { Card } from './Card'
+import { MergeControl, mergeOnBackspace } from './MergeControl'
+import { Fragment, useState } from 'react'
+import { caretAtCardStart, MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
 function download(text: string, fileName: string) {
@@ -68,20 +70,29 @@ export function App() {
           </div>
           <ol className="cards">
             {studio.segments.map((seg, i) => (
-              <Card
-                key={i}
-                index={i}
-                segment={seg}
-                cursor={cursor?.segment === i ? cursor.offset : null}
-                onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
-                onSplit={() => {
-                  if (!cursor || cursor.segment !== i) return
-                  const next = studio.split(i, cursor.offset)
-                  if (next === studio) return
-                  setStudio(next)
-                  setCursor({ segment: i + 1, offset: 0 })
-                }}
-              />
+              <Fragment key={i}>
+                {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null) }} />}
+                <Card
+                  index={i}
+                  segment={seg}
+                  cursor={cursor?.segment === i ? cursor.offset : null}
+                  onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
+                  onSplit={() => {
+                    if (!cursor || cursor.segment !== i) return
+                    const next = studio.split(i, cursor.offset)
+                    if (next === studio) return
+                    setStudio(next)
+                    setCursor({ segment: i + 1, offset: 0 })
+                  }}
+                  onBackspace={(e) => {
+                    const next = mergeOnBackspace(studio, i, cursor?.segment === i ? cursor.offset : -1, e)
+                    if (next) {
+                      setStudio(next)
+                      setCursor(null)
+                    }
+                  }}
+                />
+              </Fragment>
             ))}
           </ol>
         </>

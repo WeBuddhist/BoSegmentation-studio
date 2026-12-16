@@ -9,6 +9,8 @@ interface CardProps {
   /** Called with the raw clicked character offset; the App asks Studio to snap it. */
   onPlaceCursor: (rawOffset: number) => void
   onSplit: () => void
+  /** Backspace pressed (blocked as an edit); the App may turn it into a Merge. */
+  onBackspace: (e: { key: string; shiftKey: boolean; preventDefault(): void }) => void
 }
 
 /** Character offset in `root`'s text for a viewport point, or null. */
@@ -33,7 +35,7 @@ function offsetAtPoint(root: HTMLElement, x: number, y: number): number | null {
   return range.toString().length // the cursor marker has no text, so this is the text offset
 }
 
-export function Card({ index, segment, cursor, onPlaceCursor, onSplit }: CardProps) {
+export function Card({ index, segment, cursor, onPlaceCursor, onSplit, onBackspace }: CardProps) {
   const textRef = useRef<HTMLDivElement>(null)
   const hasCursor = cursor !== null
 
@@ -62,7 +64,9 @@ export function Card({ index, segment, cursor, onPlaceCursor, onSplit }: CardPro
           if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
             e.preventDefault()
             if (hasCursor) onSplit()
-          } else if (e.key === 'Backspace' || e.key === 'Delete' || (e.key.length === 1 && !e.metaKey && !e.ctrlKey)) {
+          } else if (e.key === 'Backspace') {
+            onBackspace(e)
+          } else if (e.key === 'Delete' || (e.key.length === 1 && !e.metaKey && !e.ctrlKey)) {
             e.preventDefault()
           }
         }}

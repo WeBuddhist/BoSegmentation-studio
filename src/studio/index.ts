@@ -10,6 +10,8 @@
  * original, so later tickets add commands instead of reshaping state.
  */
 
+import { applyMerge, mergeExists, type MergeCommand } from './merge'
+
 /** Ticket 08 adds 'json'. */
 export type Format = 'txt' | 'md'
 export type ExportFormat = Format
@@ -22,8 +24,8 @@ export interface Segment {
 
 import { applySplit, snap, splitOffset, syllableEdges, type SplitCommand } from './split'
 
-/** Union grows as commands are added (split, merge, set-note, ...). */
-export type Command = SplitCommand
+/** Union grows as commands are added (set-note, ...). */
+export type Command = SplitCommand | MergeCommand
 
 export interface StudioState {
   readonly original: {
@@ -53,6 +55,8 @@ function apply(segments: readonly Segment[], command: Command): readonly Segment
   switch (command.type) {
     case 'split':
       return applySplit(segments, command)
+    case 'merge':
+      return applyMerge(segments, command)
   }
 }
 
@@ -94,6 +98,21 @@ export class Studio {
       commands: [...this.state.commands, { type: 'split', segment: index, offset }],
       redo: [],
     })
+  }
+
+  /** Merge inline at the Boundary after Segment `index`; returns this if there is none. */
+  mergeInline(index: number): Studio {
+    return this.merge(index, 'inline')
+  }
+
+  /** Merge as new Line at the Boundary after Segment `index`; returns this if there is none. */
+  mergeAsNewLine(index: number): Studio {
+    return this.merge(index, 'newline')
+  }
+
+  private merge(index: number, mode: 'inline' | 'newline'): Studio {
+    if (!mergeExists(this.segments, index)) return this
+    return new Studio({ ...this.state, commands: [...this.state.commands, { type: 'merge', index, mode }], redo: [] })
   }
 
   export(format: ExportFormat = this.format): ExportResult {

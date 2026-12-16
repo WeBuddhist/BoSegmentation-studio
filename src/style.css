@@ -11,3 +11,6 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
 .text:focus { box-shadow: 0 0 0 2px #cde; }
 .cursor { display: inline-block; width: 2px; height: 1.2em; margin: 0 -1px; background: #c00; vertical-align: text-bottom; }
 .split { align-self: flex-start; cursor: pointer; }
+.merge-control { display: flex; gap: .5rem; justify-content: center; opacity: .5; }
+.merge-control:hover, .merge-control:focus-within { opacity: 1; }
+.merge-control button { font-size: .75rem; }
