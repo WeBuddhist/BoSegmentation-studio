@@ -1,5 +1,7 @@
 import { Card } from './Card'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
+import { CardList } from './CardList'
+import { TextSize } from './TextSize'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
@@ -17,6 +19,8 @@ export function App() {
   const [error, setError] = useState<LoadError | null>(null)
   const [format, setFormat] = useState<ExportFormat>('txt')
   const [cursor, setCursor] = useState<{ segment: number; offset: number } | null>(null)
+  const [reveal, setReveal] = useState<{ index: number; token: number } | null>(null)
+  const revealSegment = (index: number) => setReveal((r) => ({ index, token: (r?.token ?? 0) + 1 }))
 
   async function onFile(file: File) {
     const result = loadDocument(new Uint8Array(await file.arrayBuffer()), file.name)
@@ -58,6 +62,7 @@ export function App() {
                 <option value="md">.md</option>
               </select>
             </label>
+            <TextSize />
             <button
               onClick={() => {
                 const out = studio.export(format)
@@ -67,33 +72,43 @@ export function App() {
               Export
             </button>
           </div>
-          <ol className="cards">
-            {studio.segments.map((seg, i) => (
-              <Fragment key={i}>
-                {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null) }} />}
+          <CardList
+            count={studio.segments.length}
+            reveal={reveal}
+            renderRow={(i) => (
+              <>
+                {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null); revealSegment(i - 1) }} />}
                 <Card
                   index={i}
-                  segment={seg}
+                  segment={studio.segments[i]}
                   cursor={cursor?.segment === i ? cursor.offset : null}
                   onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
+                  onNavigate={(delta) => {
+                    const to = i + delta
+                    if (to < 0 || to >= studio.segments.length) return
+                    setCursor({ segment: to, offset: 0 })
+                    revealSegment(to)
+                  }}
                   onSplit={() => {
                     if (!cursor || cursor.segment !== i) return
                     const next = studio.split(i, cursor.offset)
                     if (next === studio) return
                     setStudio(next)
                     setCursor({ segment: i + 1, offset: 0 })
+                    revealSegment(i + 1)
                   }}
                   onBackspace={(e) => {
                     const next = mergeOnBackspace(studio, i, cursor?.segment === i ? cursor.offset : -1, e)
                     if (next) {
                       setStudio(next)
                       setCursor(null)
+                      revealSegment(i - 1)
                     }
                   }}
                 />
-              </Fragment>
-            ))}
-          </ol>
+              </>
+            )}
+          />
         </>
       )}
     </main>
