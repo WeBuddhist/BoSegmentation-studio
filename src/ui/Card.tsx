@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Segment } from '../studio'
 import { NoteEditor } from './NoteEditor'
 
@@ -16,6 +16,8 @@ interface CardProps {
   onNavigate?: (delta: -1 | 1) => void
   onSetNote: (note: string) => void
   /** Backspace pressed (blocked as an edit); the App may turn it into a Merge. */
+  /** Merge buttons for joining this card to the one above; absent on the first card. */
+  merge?: ReactNode
   onBackspace: (e: { key: string; shiftKey: boolean; preventDefault(): void }) => void
 }
 
@@ -41,25 +43,58 @@ function offsetAtPoint(root: HTMLElement, x: number, y: number): number | null {
   return range.toString().length // the cursor marker has no text, so this is the text offset
 }
 
-export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, onNavigate, onSetNote, onBackspace }: CardProps) {
+/** Put the browser's own caret at character `offset` of `root`'s text. */
+function placeCaret(root: HTMLElement, offset: number) {
+  const node = root.firstChild
+  const sel = window.getSelection()
+  if (!node || !sel) return
+  const range = document.createRange()
+  range.setStart(node, Math.min(offset, node.textContent?.length ?? 0))
+  range.collapse(true)
+  sel.removeAllRanges()
+  sel.addRange(range)
+}
+
+export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, onNavigate, onSetNote, onBackspace, merge }: CardProps) {
   const textRef = useRef<HTMLDivElement>(null)
   const hasCursor = cursor !== null
 
-  useEffect(() => {
-    if (hasCursor && document.activeElement !== textRef.current) textRef.current?.focus()
-  }, [hasCursor])
+  const cursorRef = useRef(cursor)
+  cursorRef.current = cursor
+
+  // The caret is the browser's own, so it looks and blinks like in any text box;
+  // Studio snaps it to a Syllable edge and we move it there.
+  useLayoutEffect(() => {
+    const el = textRef.current
+    if (cursor === null || !el) return
+    if (document.activeElement !== el) el.focus()
+    placeCaret(el, cursor)
+  }, [cursor])
+
+  function syncCaret(raw: number | null) {
+    if (raw === null) return
+    onPlaceCursor(raw)
+    // Studio's snapped offset arrives with the next render; put the caret there.
+    setTimeout(() => {
+      const el = textRef.current
+      if (el && cursorRef.current !== null) placeCaret(el, cursorRef.current)
+    }, 0)
+  }
 
   const text = segment.text
   const blocked = (e: { preventDefault(): void }) => e.preventDefault()
 
   return (
-    <li id={`segment-${index}`} data-segment={index} className={changed ? 'card changed' : 'card'}>
-      <span className="num">{index + 1}</span>
+    <li id={`segment-${index}`} data-segment={index} className="card-row">
+      <div className={changed ? 'card changed' : 'card'}>
       <div
         ref={textRef}
         className="text"
         tabIndex={0}
         role="textbox"
+        contentEditable
+        suppressContentEditableWarning
+        spellCheck={false}
         aria-readonly="true"
         aria-multiline="true"
         aria-keyshortcuts="Enter ArrowUp ArrowDown Backspace Shift+Backspace"
@@ -67,7 +102,17 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
         aria-label={`Segment ${index + 1}`}
         onMouseUp={(e) => {
           const raw = textRef.current && offsetAtPoint(textRef.current, e.clientX, e.clientY)
-          if (raw !== null && raw !== undefined) onPlaceCursor(raw)
+          syncCaret(raw ?? null)
+        }}
+        onKeyUp={(e) => {
+          if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && textRef.current) {
+            const sel = window.getSelection()
+            if (!sel || sel.rangeCount === 0) return
+            const range = document.createRange()
+            range.selectNodeContents(textRef.current)
+            range.setEnd(sel.focusNode!, sel.focusOffset)
+            syncCaret(range.toString().length)
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -89,23 +134,19 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
         onDragOver={blocked}
         onDragStart={blocked}
       >
-        {hasCursor ? (
-          <>
-            {text.slice(0, cursor)}
-            <span className="cursor" aria-hidden="true" data-testid="cursor" />
-            {text.slice(cursor)}
-          </>
-        ) : (
-          text
-        )}
+        {text}
       </div>
       {changed && <span className="changed-tag">Changed</span>}
-      <NoteEditor index={index} note={segment.note} onSetNote={onSetNote} />
       {hasCursor && (
         <button type="button" className="split" aria-label="Split here" title="Split here (Enter)" onClick={onSplit}>
-          ✂
+          ✂ Split here
         </button>
       )}
+      </div>
+      <div className="side">
+        {merge}
+        <NoteEditor index={index} note={segment.note} onSetNote={onSetNote} />
+      </div>
     </li>
   )
 }

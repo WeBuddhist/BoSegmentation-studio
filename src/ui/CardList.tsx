@@ -37,7 +37,7 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
   }, [])
   const virtualizer = useWindowVirtualizer({
     count,
-    estimateSize: () => 120,
+    estimateSize: () => 84,
     overscan: 6,
     scrollMargin,
     scrollPaddingStart: toolbarH + 8,

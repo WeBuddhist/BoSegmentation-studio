@@ -1,13 +1,13 @@
 import type { KeyboardEvent } from 'react'
 import type { Studio } from '../studio'
 
-/** Control between two neighbouring cards; `index` is the Segment above it. */
+/** Merge buttons in the side column of the lower card; `index` is the Segment above it. */
 export function MergeControl({ studio, index, onChange }: { studio: Studio; index: number; onChange: (next: Studio) => void }) {
   return (
-    <li className="merge-control" aria-label={`Merge Segments ${index + 1} and ${index + 2}`}>
+    <div className="merge-control" role="group" aria-label={`Merge Segments ${index + 1} and ${index + 2}`}>
       <button type="button" aria-label={`Merge inline, Segments ${index + 1} and ${index + 2}`} onClick={() => onChange(studio.mergeInline(index))}>Merge inline</button>
       <button type="button" aria-label={`Merge as new Line, Segments ${index + 1} and ${index + 2}`} onClick={() => onChange(studio.mergeAsNewLine(index))}>Merge as new Line</button>
-    </li>
+    </div>
   )
 }
 

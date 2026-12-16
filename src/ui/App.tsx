@@ -133,9 +133,9 @@ export function App() {
             reveal={reveal}
             renderRow={(i) => (
               <>
-                {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null); revealSegment(i - 1) }} />}
                 <Card
                   index={i}
+                  merge={i > 0 ? <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null); revealSegment(i - 1) }} /> : undefined}
                   changed={changedSegments.has(i)}
                   segment={studio.segments[i]}
                   cursor={cursor?.segment === i ? cursor.offset : null}
