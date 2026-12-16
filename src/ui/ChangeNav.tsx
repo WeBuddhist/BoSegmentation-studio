@@ -1,23 +1,22 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
 import type { Studio } from '../studio'
 import { scrollToSegment } from './scroll'
 
 /** Toolbar part: counts of Splits and Merges against the Original Segmentation, plus previous/next change. */
-export function ChangeNav({ studio }: { studio: Studio }) {
-  const changes = studio.changes()
-  const [at, setAt] = useState<number | null>(null)
+export function ChangeNav({ studio, selected, onSelect }: { studio: Studio; selected: number | null; onSelect: (segment: number) => void }) {
+  const changes = useMemo(() => studio.changes(), [studio])
   const list = changes.segments
 
   function go(dir: 1 | -1) {
     if (list.length === 0) return
-    // Next change after the last one visited (or the first), wrapping around.
-    const current = at ?? (dir === 1 ? -1 : list[0] + 1)
+    // Next change after the selected card (or the first), wrapping around.
+    const current = selected ?? (dir === 1 ? -1 : list[0] + 1)
     const target =
       dir === 1
         ? (list.find((s) => s > current) ?? list[0])
         : ([...list].reverse().find((s) => s < current) ?? list[list.length - 1])
-    setAt(target)
     scrollToSegment(target)
+    onSelect(target)
   }
 
   return (

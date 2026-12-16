@@ -1,6 +1,6 @@
 import { Card } from './Card'
 import { ChangeNav } from './ChangeNav'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CardList } from './CardList'
 import { TextSize } from './TextSize'
 import { loadSession, saveSession } from './savedSession'
@@ -26,8 +26,9 @@ export function App() {
   const [reveal, setReveal] = useState<{ index: number; token: number } | null>(null)
   const revealSegment = (index: number) => setReveal((r) => ({ index, token: (r?.token ?? 0) + 1 }))
 
+  const [saveFailed, setSaveFailed] = useState(false)
   useEffect(() => {
-    if (studio) saveSession(studio)
+    if (studio) setSaveFailed(!saveSession(studio))
   }, [studio])
 
   async function onFile(file: File) {
@@ -43,7 +44,7 @@ export function App() {
     }
   }
 
-  const changedSegments = new Set(studio?.changes().segments)
+  const changedSegments = useMemo(() => new Set(studio?.changes().segments), [studio])
 
   function onHistoryStep(step: { studio: Studio; at: number | null }) {
     if (step.studio === studio) return
@@ -54,7 +55,8 @@ export function App() {
     } else setCursor(null)
   }
   useUndoRedoShortcuts(studio, onHistoryStep)
-  const notesOmitted = studio ? studio.export(format).notesOmitted : 0
+  const notesOmitted = studio ? studio.notesOmitted(format) : 0
+  const unsafeSegments = studio ? studio.unsafeSegments(format) : 0
 
   return (
     <main>
@@ -72,12 +74,17 @@ export function App() {
         />
       </label>
       {error && <p role="alert" className="error">{error.message}</p>}
+      {studio && saveFailed && (
+        <p role="status" className="warning save-warning">
+          Could not save your work in this browser. Export now.
+        </p>
+      )}
       {studio && (
         <>
           <div className="toolbar">
             <strong title="Current Document">{studio.fileName}</strong>
             <span>{studio.segments.length} Segments</span>
-            <ChangeNav studio={studio} />
+            <ChangeNav studio={studio} selected={cursor?.segment ?? null} onSelect={(segment) => setCursor({ segment, offset: 0 })} />
             <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
             <label>
               Export as{' '}
@@ -91,6 +98,12 @@ export function App() {
             {notesOmitted > 0 && (
               <span role="status" className="warning">
                 {notesOmitted} {notesOmitted === 1 ? 'Note' : 'Notes'} will not be included
+              </span>
+            )}
+            {unsafeSegments > 0 && (
+              <span role="status" className="warning">
+                {unsafeSegments} {unsafeSegments === 1 ? 'Segment contains' : 'Segments contain'} a blank line and will not
+                reload the same from .{format}
               </span>
             )}
             <button
@@ -128,7 +141,7 @@ export function App() {
                     setCursor({ segment: i + 1, offset: 0 })
                     revealSegment(i + 1)
                   }}
-                  onSetNote={(note) => setStudio(studio.setNote(i, note))}
+                  onSetNote={(note) => setStudio((prev) => (prev ? prev.setNote(i, note) : prev))}
                   onBackspace={(e) => {
                     const next = mergeOnBackspace(studio, i, cursor?.segment === i ? cursor.offset : -1, e)
                     if (next) {

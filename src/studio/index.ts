@@ -53,7 +53,11 @@ export interface ExportResult {
   fileName: string
   /** Notes dropped by the chosen format (always 0 for json). */
   notesOmitted: number
+  /** Segments whose text has a blank line, which .txt/.md cannot round-trip (always 0 for json). */
+  unsafeSegments: number
 }
+
+const hasBlankLine = (text: string) => text.split(/\r\n?|\n/).some((line) => /^\s*$/.test(line))
 
 function apply(segments: readonly Segment[], command: Command): readonly Segment[] {
   switch (command.type) {
@@ -76,11 +80,28 @@ function applySetNote(segments: readonly Segment[], { segment, note }: SetNoteCo
 
 export class Studio {
   readonly state: StudioState
-  readonly segments: readonly Segment[]
+  // Lazily computed and cached: a Studio is immutable, so these never go stale.
+  #replayed: readonly Segment[] | undefined
+  #changes: Changes | undefined
+  #notes: number | undefined
+  #unsafe: number | undefined
 
-  constructor(state: StudioState) {
+  /** `segments`, when given, must equal the replay of `state.commands` (saves a full replay). */
+  constructor(state: StudioState, segments?: readonly Segment[]) {
     this.state = state
-    this.segments = state.commands.reduce(apply, state.original.segments)
+    this.#replayed = segments
+  }
+
+  get segments(): readonly Segment[] {
+    return (this.#replayed ??= this.state.commands.reduce(apply, this.state.original.segments))
+  }
+
+  /** A Studio with `command` appended (and the redo list cleared), built from the current Segments. */
+  private extend(command: Command): Studio {
+    return new Studio(
+      { ...this.state, commands: [...this.state.commands, command], redo: [] },
+      apply(this.segments, command),
+    )
   }
 
   get fileName(): string {
@@ -107,11 +128,7 @@ export class Studio {
     if (!seg) return this
     const offset = splitOffset(seg.text, position)
     if (offset === null) return this
-    return new Studio({
-      ...this.state,
-      commands: [...this.state.commands, { type: 'split', segment: index, offset }],
-      redo: [],
-    })
+    return this.extend({ type: 'split', segment: index, offset })
   }
 
   /** Merge inline at the Boundary after Segment `index`; returns this if there is none. */
@@ -126,23 +143,31 @@ export class Studio {
 
   private merge(index: number, mode: 'inline' | 'newline'): Studio {
     if (!mergeExists(this.segments, index)) return this
-    return new Studio({ ...this.state, commands: [...this.state.commands, { type: 'merge', index, mode }], redo: [] })
+    return this.extend({ type: 'merge', index, mode })
   }
 
   /** Set (or, with an empty string, remove) the Note of Segment `index`. Returns this if nothing would change. */
   setNote(index: number, note: string): Studio {
     const seg = this.segments[index]
     if (!seg || (seg.note ?? '') === note) return this
-    return new Studio({
-      ...this.state,
-      commands: [...this.state.commands, { type: 'set-note', segment: index, note }],
-      redo: [],
-    })
+    return this.extend({ type: 'set-note', segment: index, note })
   }
 
   /** Added/removed Boundaries versus the Original Segmentation, and which Segments changed. */
   changes(): Changes {
-    return computeChanges(this.state.original.segments, this.segments)
+    return (this.#changes ??= computeChanges(this.state.original.segments, this.segments))
+  }
+
+  /** How many Notes exporting as `format` would drop (cheap: no serialisation). */
+  notesOmitted(format: ExportFormat = this.format): number {
+    if (format === 'json') return 0
+    return (this.#notes ??= this.segments.filter((s) => s.note).length)
+  }
+
+  /** How many Segments would not round-trip when exported as `format` (blank line inside the text). */
+  unsafeSegments(format: ExportFormat = this.format): number {
+    if (format === 'json') return 0
+    return (this.#unsafe ??= this.segments.filter((s) => hasBlankLine(s.text)).length)
   }
 
   get canUndo(): boolean {
@@ -174,11 +199,12 @@ export class Studio {
     const dot = this.fileName.lastIndexOf('.')
     const base = dot > 0 ? this.fileName.slice(0, dot) : this.fileName
     const fileName = `${base}_corrected.${format}`
-    if (format === 'json') return { text: serializeJsonSegments(this.segments), fileName, notesOmitted: 0 }
+    if (format === 'json') return { text: serializeJsonSegments(this.segments), fileName, notesOmitted: 0, unsafeSegments: 0 }
     return {
       text: this.segments.map((s) => s.text).join('\n\n') + '\n',
       fileName,
-      notesOmitted: this.segments.filter((s) => s.note).length,
+      notesOmitted: this.notesOmitted(format),
+      unsafeSegments: this.unsafeSegments(format),
     }
   }
 }
@@ -249,19 +275,30 @@ function validSegments(v: unknown): v is Segment[] {
   )
 }
 
-/** Replay `commands` from `segments`; null if any is malformed or no longer applies. */
+const isIndex = (v: unknown, length: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < length
+
+/** True when `c` is a well-formed command that applies to `segments` and changes them. */
+function commandFits(segments: readonly Segment[], c: Record<string, unknown>): boolean {
+  switch (c.type) {
+    case 'split': {
+      if (!isIndex(c.segment, segments.length) || typeof c.offset !== 'number') return false
+      return splitOffset(segments[c.segment].text, c.offset) === c.offset && syllableEdges(segments[c.segment].text).includes(c.offset)
+    }
+    case 'merge':
+      return (c.mode === 'inline' || c.mode === 'newline') && Number.isInteger(c.index) && mergeExists(segments, c.index as number)
+    case 'set-note':
+      return isIndex(c.segment, segments.length) && typeof c.note === 'string'
+    default:
+      return false
+  }
+}
+
+/** Replay `commands` from `segments`; false if any is malformed or no longer applies. */
 function replayValid(segments: readonly Segment[], commands: unknown[]): boolean {
   let current = segments
   for (const c of commands) {
-    if (!isObject(c) || typeof c.type !== 'string') return false
-    let next: readonly Segment[] | undefined
-    try {
-      next = apply(current, c as unknown as Command)
-    } catch {
-      return false
-    }
-    if (!Array.isArray(next) || ((c.type === 'split' || c.type === 'merge') && next === current)) return false
-    current = next
+    if (!isObject(c) || !commandFits(current, c)) return false
+    current = apply(current, c as unknown as Command)
   }
   return true
 }

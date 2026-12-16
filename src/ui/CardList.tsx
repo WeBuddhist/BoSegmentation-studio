@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 
 import { registerScroll, type Align } from './scroll'
@@ -17,11 +17,15 @@ interface CardListProps {
 /** Renders only the cards near the viewport; heights are measured, not assumed. */
 export function CardList({ count, renderRow, reveal }: CardListProps) {
   const listRef = useRef<HTMLOListElement>(null)
+  const [scrollMargin, setScrollMargin] = useState(0)
+  useLayoutEffect(() => {
+    setScrollMargin(listRef.current?.offsetTop ?? 0)
+  }, [])
   const virtualizer = useWindowVirtualizer({
     count,
     estimateSize: () => 120,
     overscan: 6,
-    scrollMargin: listRef.current?.offsetTop ?? 0,
+    scrollMargin,
     scrollPaddingStart: TOOLBAR_PAD,
     scrollPaddingEnd: 16,
   })
@@ -43,7 +47,6 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
     if (revealIndex !== undefined) scrollRef.current(revealIndex, 'auto')
   }, [token, revealIndex])
 
-  const margin = virtualizer.options.scrollMargin
   return (
     <ol ref={listRef} className="cards" style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
       {virtualizer.getVirtualItems().map((v) => (
@@ -52,7 +55,7 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
           ref={virtualizer.measureElement}
           data-index={v.index}
           className="vrow"
-          style={{ transform: `translateY(${v.start - margin}px)` }}
+          style={{ transform: `translateY(${v.start - scrollMargin}px)` }}
         >
           <ol className="row">{renderRow(v.index)}</ol>
         </li>

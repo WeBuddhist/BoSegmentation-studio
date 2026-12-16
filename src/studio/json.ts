@@ -24,7 +24,8 @@ export function parseJsonSegments(raw: string): JsonParse {
     for (const key of Object.keys(e)) {
       if (key !== 'text' && key !== 'note') return bad(`${at} has an unsupported field "${key}"`)
     }
-    if (typeof e.text !== 'string' || e.text === '') return bad(`${at} needs a non-empty string "text"`)
+    if (typeof e.text !== 'string') return bad(`${at} needs a string "text"`)
+    if (/^\s*$/.test(e.text)) return bad(`${at} needs a "text" that is not empty or only whitespace`)
     if ('note' in e && typeof e.note !== 'string') return bad(`${at} has a "note" that is not a string`)
     segments.push(e.note ? { text: e.text, note: e.note as string } : { text: e.text })
   }

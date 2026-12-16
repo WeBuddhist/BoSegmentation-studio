@@ -13,16 +13,32 @@ export function NoteEditor({ index, note, onSetNote }: NoteEditorProps) {
   const [draft, setDraft] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
 
+  // Latest values for the unmount cleanup, which runs without a blur when the
+  // virtual list drops this card mid-edit.
+  const live = useRef({ editing, draft, onSetNote })
+  live.current = { editing, draft, onSetNote }
+
   useEffect(() => {
     if (editing) box.current?.focus()
   }, [editing])
+
+  useEffect(
+    () => () => {
+      const { editing: open, draft: text, onSetNote: commit } = live.current
+      if (!open) return
+      live.current.editing = false
+      commit(text)
+    },
+    [],
+  )
 
   function open() {
     setDraft(note ?? '')
     setEditing(true)
   }
   function finish() {
-    if (!editing) return
+    if (!live.current.editing) return
+    live.current.editing = false
     setEditing(false)
     onSetNote(draft)
   }

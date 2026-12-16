@@ -96,3 +96,32 @@ describe('Export', () => {
     }
   })
 })
+
+describe('export warnings', () => {
+  const fromJson = (entries: unknown[], name = 'x.json') => {
+    const r = loadDocument(enc(JSON.stringify(entries)), name)
+    if (!r.ok) throw new Error('load failed')
+    return r.studio
+  }
+
+  it('counts Segments whose text has a blank line when exporting as .txt or .md', () => {
+    const s = fromJson([{ text: 'a\n \nb' }, { text: 'c\nd' }, { text: 'e\n' }])
+    expect(s.export('txt').unsafeSegments).toBe(2)
+    expect(s.export('md').unsafeSegments).toBe(2)
+    expect(s.unsafeSegments('txt')).toBe(2)
+  })
+
+  it('has no unsafe Segments for .json export or for ordinary text', () => {
+    const s = fromJson([{ text: 'a\n\nb' }, { text: 'c' }])
+    expect(s.export('json').unsafeSegments).toBe(0)
+    expect(s.unsafeSegments('json')).toBe(0)
+    expect(fromJson([{ text: 'a\nb' }]).export('txt').unsafeSegments).toBe(0)
+  })
+
+  it('exposes notesOmitted(format) matching export', () => {
+    const s = fromJson([{ text: 'a', note: 'x' }, { text: 'b' }])
+    expect(s.notesOmitted('txt')).toBe(1)
+    expect(s.notesOmitted('json')).toBe(0)
+    expect(s.export('md').notesOmitted).toBe(1)
+  })
+})

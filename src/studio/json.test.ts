@@ -52,6 +52,7 @@ describe('loading a JSON Document', () => {
     ['missing text', json([{ text: 'a' }, { note: 'n' }]), /entry 2.*text/],
     ['non-string text', json([{ text: 'a' }, { text: 5 }]), /entry 2.*text/],
     ['empty text', json([{ text: 'a' }, { text: 'b' }, { text: '' }]), /entry 3.*text/],
+    ['whitespace-only text', json([{ text: 'a' }, { text: 'b' }, { text: ' \n\t ' }]), /entry 3.*text.*whitespace/],
     ['non-string note', json([{ text: 'a', note: 1 }]), /entry 1.*note/],
     ['null note', json([{ text: 'a', note: null }]), /entry 1.*note/],
     ['an id field', json([{ text: 'a' }, { text: 'b', id: 7 }]), /entry 2.*"id"/],

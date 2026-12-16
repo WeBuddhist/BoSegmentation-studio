@@ -13,12 +13,14 @@ function defaultStore(): Store | null {
   }
 }
 
-/** Save `studio` (replacing any earlier Document). Never throws: a full or blocked store is ignored. */
-export function saveSession(studio: Studio, store: Store | null = defaultStore()): void {
+/** Save `studio` (replacing any earlier Document). Never throws; returns false when it could not be saved. */
+export function saveSession(studio: Studio, store: Store | null = defaultStore()): boolean {
+  if (!store) return false
   try {
-    store?.setItem(SESSION_KEY, JSON.stringify(studio.snapshot()))
+    store.setItem(SESSION_KEY, JSON.stringify(studio.snapshot()))
+    return true
   } catch {
-    /* storage full or unavailable: work continues unsaved */
+    return false
   }
 }
 

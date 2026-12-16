@@ -39,4 +39,10 @@ describe('saved session', () => {
     expect(loadSession(broken)).toBeNull()
     expect(() => saveSession(doc(), broken)).not.toThrow()
   })
+  it('reports whether saving worked', () => {
+    const broken = { getItem: () => null, setItem: () => { throw new Error() }, removeItem: () => {} }
+    expect(saveSession(doc(), memory())).toBe(true)
+    expect(saveSession(doc(), broken)).toBe(false)
+    expect(saveSession(doc(), null)).toBe(false)
+  })
 })

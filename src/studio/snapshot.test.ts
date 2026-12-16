@@ -56,3 +56,33 @@ describe('snapshot and restore', () => {
     }
   })
 })
+
+describe('restoring corrupt command logs', () => {
+  const base = () => JSON.parse(JSON.stringify(load(`${PROSE_1}\n\n${PROSE_2}`).split(0, 8).snapshot()))
+  const withCommands = (commands: unknown[], redo: unknown[] = []) => ({ ...base(), commands, redo })
+  const edge = (load(`${PROSE_1}\n\n${PROSE_2}`).syllableEdges(0))[2]
+
+  it.each([
+    ['split with a non-integer segment', { type: 'split', segment: 0.5, offset: edge }],
+    ['split with a segment out of range', { type: 'split', segment: 5, offset: edge }],
+    ['split with a negative segment', { type: 'split', segment: -1, offset: edge }],
+    ['split at offset 0', { type: 'split', segment: 0, offset: 0 }],
+    ['split at the text length', { type: 'split', segment: 0, offset: PROSE_1.length }],
+    ['split inside a syllable', { type: 'split', segment: 0, offset: edge + 1 }],
+    ['split with a string offset', { type: 'split', segment: 0, offset: String(edge) }],
+    ['merge with a non-integer index', { type: 'merge', index: 0.5, mode: 'inline' }],
+    ['merge with an unknown mode', { type: 'merge', index: 0, mode: 'sideways' }],
+    ['merge with a missing mode', { type: 'merge', index: 0 }],
+    ['set-note with a non-integer segment', { type: 'set-note', segment: 'a', note: 'x' }],
+    ['set-note with a segment out of range', { type: 'set-note', segment: 9, note: 'x' }],
+    ['set-note with a non-string note', { type: 'set-note', segment: 0, note: 5 }],
+    ['an unknown command', { type: 'explode' }],
+  ])('returns null for %s', (_name, command) => {
+    expect(restoreStudio(withCommands([command]))).toBeNull()
+    expect(restoreStudio(withCommands([], [command]))).toBeNull()
+  })
+
+  it('still restores a valid log', () => {
+    expect(restoreStudio(withCommands([{ type: 'split', segment: 0, offset: edge }]))).not.toBeNull()
+  })
+})
