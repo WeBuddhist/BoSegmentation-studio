@@ -3,6 +3,8 @@ import type { Segment } from '../studio'
 
 interface CardProps {
   index: number
+  /** Marked with a coloured edge when it differs from the Original Segmentation. */
+  changed?: boolean
   segment: Segment
   /** Snapped cursor offset in this card, or null when the cursor is elsewhere. */
   cursor: number | null
@@ -35,7 +37,7 @@ function offsetAtPoint(root: HTMLElement, x: number, y: number): number | null {
   return range.toString().length // the cursor marker has no text, so this is the text offset
 }
 
-export function Card({ index, segment, cursor, onPlaceCursor, onSplit, onBackspace }: CardProps) {
+export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, onBackspace }: CardProps) {
   const textRef = useRef<HTMLDivElement>(null)
   const hasCursor = cursor !== null
 
@@ -47,7 +49,7 @@ export function Card({ index, segment, cursor, onPlaceCursor, onSplit, onBackspa
   const blocked = (e: { preventDefault(): void }) => e.preventDefault()
 
   return (
-    <li className="card">
+    <li id={`segment-${index}`} className={changed ? 'card changed' : 'card'}>
       <span className="num">{index + 1}</span>
       <div
         ref={textRef}

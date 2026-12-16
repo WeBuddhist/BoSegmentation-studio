@@ -10,11 +10,13 @@
  * original, so later tickets add commands instead of reshaping state.
  */
 
+import { computeChanges, type Changes } from './changes'
 import { applyMerge, mergeExists, type MergeCommand } from './merge'
 
 /** Ticket 08 adds 'json'. */
 export type Format = 'txt' | 'md'
 export type ExportFormat = Format
+export type { Changes } from './changes'
 
 /** A unit of text. `note` is optional so Segments can carry a Note later. */
 export interface Segment {
@@ -113,6 +115,11 @@ export class Studio {
   private merge(index: number, mode: 'inline' | 'newline'): Studio {
     if (!mergeExists(this.segments, index)) return this
     return new Studio({ ...this.state, commands: [...this.state.commands, { type: 'merge', index, mode }], redo: [] })
+  }
+
+  /** Added/removed Boundaries versus the Original Segmentation, and which Segments changed. */
+  changes(): Changes {
+    return computeChanges(this.state.original.segments, this.segments)
   }
 
   export(format: ExportFormat = this.format): ExportResult {

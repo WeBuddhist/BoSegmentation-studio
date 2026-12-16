@@ -1,4 +1,5 @@
 import { Card } from './Card'
+import { ChangeNav } from './ChangeNav'
 import { Fragment, useState } from 'react'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
@@ -30,6 +31,8 @@ export function App() {
     }
   }
 
+  const changedSegments = new Set(studio?.changes().segments)
+
   return (
     <main>
       <h1>BoSegmentation Studio</h1>
@@ -51,6 +54,7 @@ export function App() {
           <div className="toolbar">
             <strong>{studio.fileName}</strong>
             <span>{studio.segments.length} Segments</span>
+            <ChangeNav studio={studio} />
             <label>
               Export as{' '}
               <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
@@ -73,6 +77,7 @@ export function App() {
                 {i > 0 && <MergeControl studio={studio} index={i - 1} onChange={(next) => { setStudio(next); setCursor(null) }} />}
                 <Card
                   index={i}
+                  changed={changedSegments.has(i)}
                   segment={seg}
                   cursor={cursor?.segment === i ? cursor.offset : null}
                   onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
