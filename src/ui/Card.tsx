@@ -47,7 +47,7 @@ export function Card({ index, segment, cursor, onPlaceCursor, onSplit, onBackspa
   const blocked = (e: { preventDefault(): void }) => e.preventDefault()
 
   return (
-    <li className="card">
+    <li className="card" data-segment={index}>
       <span className="num">{index + 1}</span>
       <div
         ref={textRef}

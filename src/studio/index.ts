@@ -10,6 +10,7 @@
  * original, so later tickets add commands instead of reshaping state.
  */
 
+import { redoState, undoState, type ChangeLocation } from './history'
 import { applyMerge, mergeExists, type MergeCommand } from './merge'
 
 /** Ticket 08 adds 'json'. */
@@ -113,6 +114,26 @@ export class Studio {
   private merge(index: number, mode: 'inline' | 'newline'): Studio {
     if (!mergeExists(this.segments, index)) return this
     return new Studio({ ...this.state, commands: [...this.state.commands, { type: 'merge', index, mode }], redo: [] })
+  }
+
+  get canUndo(): boolean {
+    return this.state.commands.length > 0
+  }
+
+  get canRedo(): boolean {
+    return this.state.redo.length > 0
+  }
+
+  /** Undo the last command. `at` is the Segment index where it happened (null if nothing to undo). */
+  undo(): { studio: Studio; at: ChangeLocation } {
+    const r = undoState(this.state)
+    return r ? { studio: new Studio(r.state), at: r.at } : { studio: this, at: null }
+  }
+
+  /** Redo the last undone command. `at` is the Segment index where it happened (null if nothing to redo). */
+  redo(): { studio: Studio; at: ChangeLocation } {
+    const r = redoState(this.state)
+    return r ? { studio: new Studio(r.state), at: r.at } : { studio: this, at: null }
   }
 
   export(format: ExportFormat = this.format): ExportResult {
