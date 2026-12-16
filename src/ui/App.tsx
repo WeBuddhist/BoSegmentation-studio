@@ -1,7 +1,6 @@
 import { Card } from './Card'
-import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { Fragment, useState } from 'react'
-import { caretAtCardStart, MergeControl, mergeOnBackspace } from './MergeControl'
+import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
 function download(text: string, fileName: string) {
