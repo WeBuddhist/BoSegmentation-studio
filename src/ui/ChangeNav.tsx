@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { Studio } from '../studio'
 import { scrollToSegment } from './scroll'
+import { count } from './plural'
 
 /** Toolbar part: counts of Splits and Merges against the Original Segmentation, plus previous/next change. */
 export function ChangeNav({ studio, selected, onSelect }: { studio: Studio; selected: number | null; onSelect: (segment: number) => void }) {
@@ -21,8 +22,8 @@ export function ChangeNav({ studio, selected, onSelect }: { studio: Studio; sele
 
   return (
     <span className="changes">
-      <span title="Boundaries added since upload">{changes.added.length} Splits</span>
-      <span title="Boundaries removed since upload">{changes.removed.length} Merges</span>
+      <span title="Boundaries added since upload">{count(changes.added.length, 'Split', 'Splits')}</span>
+      <span title="Boundaries removed since upload">{count(changes.removed.length, 'Merge', 'Merges')}</span>
       <button type="button" disabled={list.length === 0} onClick={() => go(-1)}>
         Previous change
       </button>

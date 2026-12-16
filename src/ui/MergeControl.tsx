@@ -5,8 +5,8 @@ import type { Studio } from '../studio'
 export function MergeControl({ studio, index, onChange }: { studio: Studio; index: number; onChange: (next: Studio) => void }) {
   return (
     <li className="merge-control" aria-label={`Merge Segments ${index + 1} and ${index + 2}`}>
-      <button type="button" onClick={() => onChange(studio.mergeInline(index))}>Merge inline</button>
-      <button type="button" onClick={() => onChange(studio.mergeAsNewLine(index))}>Merge as new Line</button>
+      <button type="button" aria-label={`Merge inline, Segments ${index + 1} and ${index + 2}`} onClick={() => onChange(studio.mergeInline(index))}>Merge inline</button>
+      <button type="button" aria-label={`Merge as new Line, Segments ${index + 1} and ${index + 2}`} onClick={() => onChange(studio.mergeAsNewLine(index))}>Merge as new Line</button>
     </li>
   )
 }

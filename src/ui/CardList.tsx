@@ -3,7 +3,7 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual'
 
 import { registerScroll, type Align } from './scroll'
 
-/** Height of the sticky toolbar, so a revealed card is not hidden behind it. */
+/** Fallback height of the sticky toolbar, until it is measured. */
 const TOOLBAR_PAD = 56
 
 interface CardListProps {
@@ -21,12 +21,26 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
   useLayoutEffect(() => {
     setScrollMargin(listRef.current?.offsetTop ?? 0)
   }, [])
+  // The toolbar wraps, so measure it: a revealed card must not hide behind it.
+  const [toolbarH, setToolbarH] = useState(TOOLBAR_PAD)
+  useLayoutEffect(() => {
+    const el = document.querySelector<HTMLElement>('.toolbar')
+    if (!el) return
+    const update = () => {
+      setToolbarH(el.offsetHeight)
+      document.documentElement.style.setProperty('--toolbar-h', `${el.offsetHeight}px`)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const virtualizer = useWindowVirtualizer({
     count,
     estimateSize: () => 120,
     overscan: 6,
     scrollMargin,
-    scrollPaddingStart: TOOLBAR_PAD,
+    scrollPaddingStart: toolbarH + 8,
     scrollPaddingEnd: 16,
   })
 
@@ -54,6 +68,8 @@ export function CardList({ count, renderRow, reveal }: CardListProps) {
           key={v.key}
           ref={virtualizer.measureElement}
           data-index={v.index}
+          aria-setsize={count}
+          aria-posinset={v.index + 1}
           className="vrow"
           style={{ transform: `translateY(${v.start - scrollMargin}px)` }}
         >

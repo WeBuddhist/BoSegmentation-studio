@@ -12,6 +12,8 @@ export function NoteEditor({ index, note, onSetNote }: NoteEditorProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
 
   // Latest values for the unmount cleanup, which runs without a blur when the
   // virtual list drops this card mid-edit.
@@ -20,6 +22,14 @@ export function NoteEditor({ index, note, onSetNote }: NoteEditorProps) {
 
   useEffect(() => {
     if (editing) box.current?.focus()
+  }, [editing])
+
+  // After Esc the box unmounts; give focus back to the button that opened it.
+  useEffect(() => {
+    if (!editing && restoreFocus.current) {
+      restoreFocus.current = false
+      opener.current?.focus()
+    }
   }, [editing])
 
   useEffect(
@@ -58,6 +68,7 @@ export function NoteEditor({ index, note, onSetNote }: NoteEditorProps) {
           e.stopPropagation()
           if (e.key === 'Escape') {
             e.preventDefault()
+            restoreFocus.current = true
             finish()
           }
         }}
@@ -65,11 +76,11 @@ export function NoteEditor({ index, note, onSetNote }: NoteEditorProps) {
     )
   }
   return note ? (
-    <button type="button" className="note" title="Edit note" onClick={open}>
+    <button ref={opener} type="button" className="note" aria-label={`Edit note for Segment ${index + 1}: ${note}`} onClick={open}>
       {note}
     </button>
   ) : (
-    <button type="button" className="add-note" onClick={open}>
+    <button ref={opener} type="button" className="add-note" aria-label={`Add note for Segment ${index + 1}`} onClick={open}>
       Add note
     </button>
   )

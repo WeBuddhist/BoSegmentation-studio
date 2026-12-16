@@ -61,6 +61,9 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
         tabIndex={0}
         role="textbox"
         aria-readonly="true"
+        aria-multiline="true"
+        aria-keyshortcuts="Enter ArrowUp ArrowDown Backspace Shift+Backspace"
+        lang="bo"
         aria-label={`Segment ${index + 1}`}
         onMouseUp={(e) => {
           const raw = textRef.current && offsetAtPoint(textRef.current, e.clientX, e.clientY)
@@ -96,6 +99,7 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
           text
         )}
       </div>
+      {changed && <span className="changed-tag">Changed</span>}
       <NoteEditor index={index} note={segment.note} onSetNote={onSetNote} />
       {hasCursor && (
         <button type="button" className="split" aria-label="Split here" title="Split here (Enter)" onClick={onSplit}>

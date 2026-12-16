@@ -34,7 +34,7 @@ export function TextSize() {
   const [size, setSize] = useTextSize()
   return (
     <span className="text-size">
-      Text size{' '}
+      <span>Text size</span>
       <button type="button" aria-label="Smaller text" disabled={size <= MIN} onClick={() => setSize(size - STEP)}>A-</button>
       <button type="button" aria-label="Larger text" disabled={size >= MAX} onClick={() => setSize(size + STEP)}>A+</button>
     </span>

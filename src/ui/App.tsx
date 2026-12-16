@@ -6,6 +6,7 @@ import { TextSize } from './TextSize'
 import { loadSession, saveSession } from './savedSession'
 import { UndoRedoButtons, useUndoRedoShortcuts } from './UndoRedo'
 import { scrollToSegment } from './scroll'
+import { count } from './plural'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
@@ -73,40 +74,48 @@ export function App() {
           }}
         />
       </label>
-      {error && <p role="alert" className="error">{error.message}</p>}
-      {studio && saveFailed && (
-        <p role="status" className="warning save-warning">
-          Could not save your work in this browser. Export now.
+      <div role="alert" className="error">{error?.message}</div>
+      <div role="status" className="notices">
+        {studio && saveFailed && <p className="warning">Could not save your work in this browser. Export now.</p>}
+        {studio && notesOmitted > 0 && (
+          <p className="warning">{count(notesOmitted, 'Note', 'Notes')} will not be included</p>
+        )}
+        {studio && unsafeSegments > 0 && (
+          <p className="warning">
+            {count(unsafeSegments, 'Segment contains', 'Segments contain')} a blank line and will not reload the same from .{format}
+          </p>
+        )}
+      </div>
+      {!studio && (
+        <p className="intro">
+          Review where a Tibetan text is divided into Segments. Upload a Document, then split, merge and annotate its Segments and export the result.
         </p>
       )}
       {studio && (
         <>
           <div className="toolbar">
-            <strong title="Current Document">{studio.fileName}</strong>
-            <span>{studio.segments.length} Segments</span>
-            <ChangeNav studio={studio} selected={cursor?.segment ?? null} onSelect={(segment) => setCursor({ segment, offset: 0 })} />
-            <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
-            <label>
-              Export as{' '}
-              <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
-                <option value="txt">.txt</option>
-                <option value="md">.md</option>
-                <option value="json">.json</option>
-              </select>
-            </label>
-            <TextSize />
-            {notesOmitted > 0 && (
-              <span role="status" className="warning">
-                {notesOmitted} {notesOmitted === 1 ? 'Note' : 'Notes'} will not be included
-              </span>
-            )}
-            {unsafeSegments > 0 && (
-              <span role="status" className="warning">
-                {unsafeSegments} {unsafeSegments === 1 ? 'Segment contains' : 'Segments contain'} a blank line and will not
-                reload the same from .{format}
-              </span>
-            )}
+            <div className="toolbar-group">
+              <strong title="Current Document">{studio.fileName}</strong>
+              <span>{count(studio.segments.length, 'Segment', 'Segments')}</span>
+            </div>
+            <div className="toolbar-group">
+              <ChangeNav studio={studio} selected={cursor?.segment ?? null} onSelect={(segment) => setCursor({ segment, offset: 0 })} />
+              <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
+            </div>
+            <div className="toolbar-group">
+              <label>
+                Export as{' '}
+                <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
+                  <option value="txt">.txt</option>
+                  <option value="md">.md</option>
+                  <option value="json">.json</option>
+                </select>
+              </label>
+              <TextSize />
+            </div>
             <button
+              type="button"
+              className="primary"
               onClick={() => {
                 const out = studio.export(format)
                 download(out.text, out.fileName)
@@ -115,6 +124,10 @@ export function App() {
               Export
             </button>
           </div>
+          <p className="hint">
+            Click in a Segment to place the cursor, then press Enter to split. Backspace at the start merges with the Segment above
+            (Shift+Backspace merges as a new Line). Up and Down arrows move between Segments.
+          </p>
           <CardList
             count={studio.segments.length}
             reveal={reveal}
