@@ -30,14 +30,16 @@ export function App() {
     }
   }
 
+  const notesOmitted = studio ? studio.export(format).notesOmitted : 0
+
   return (
     <main>
       <h1>BoSegmentation Studio</h1>
       <label className="upload">
-        Upload a .txt or .md Document
+        Upload a .txt, .md or .json Document
         <input
           type="file"
-          accept=".txt,.md"
+          accept=".txt,.md,.json"
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (f) void onFile(f)
@@ -56,8 +58,14 @@ export function App() {
               <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
                 <option value="txt">.txt</option>
                 <option value="md">.md</option>
+                <option value="json">.json</option>
               </select>
             </label>
+            {notesOmitted > 0 && (
+              <span role="status" className="warning">
+                {notesOmitted} {notesOmitted === 1 ? 'Note' : 'Notes'} will not be included
+              </span>
+            )}
             <button
               onClick={() => {
                 const out = studio.export(format)
