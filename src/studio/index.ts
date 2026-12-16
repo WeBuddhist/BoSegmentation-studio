@@ -20,8 +20,10 @@ export interface Segment {
   readonly note?: string
 }
 
+import { applySplit, snap, splitOffset, syllableEdges, type SplitCommand } from './split'
+
 /** Union grows as commands are added (split, merge, set-note, ...). */
-export type Command = never
+export type Command = SplitCommand
 
 export interface StudioState {
   readonly original: {
@@ -47,8 +49,11 @@ export interface ExportResult {
   notesOmitted: number
 }
 
-function apply(segments: readonly Segment[], _command: Command): readonly Segment[] {
-  return segments
+function apply(segments: readonly Segment[], command: Command): readonly Segment[] {
+  switch (command.type) {
+    case 'split':
+      return applySplit(segments, command)
+  }
 }
 
 export class Studio {
@@ -66,6 +71,29 @@ export class Studio {
 
   get format(): Format {
     return this.state.original.format
+  }
+
+  /** Allowed split positions of Segment `index` (includes 0 and the text length). */
+  syllableEdges(index: number): number[] {
+    return syllableEdges(this.segments[index]?.text ?? '')
+  }
+
+  /** Nearest Syllable edge to `position` in Segment `index`; ties go to the later edge. */
+  snap(index: number, position: number): number {
+    return snap(this.segments[index]?.text ?? '', position)
+  }
+
+  /** Split Segment `index` at the Syllable edge nearest `position`. Returns this if nothing would change. */
+  split(index: number, position: number): Studio {
+    const seg = this.segments[index]
+    if (!seg) return this
+    const offset = splitOffset(seg.text, position)
+    if (offset === null) return this
+    return new Studio({
+      ...this.state,
+      commands: [...this.state.commands, { type: 'split', segment: index, offset }],
+      redo: [],
+    })
   }
 
   export(format: ExportFormat = this.format): ExportResult {

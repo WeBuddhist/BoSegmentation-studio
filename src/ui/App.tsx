@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Card } from './Card'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
 
 function download(text: string, fileName: string) {
@@ -14,11 +15,13 @@ export function App() {
   const [studio, setStudio] = useState<Studio | null>(null)
   const [error, setError] = useState<LoadError | null>(null)
   const [format, setFormat] = useState<ExportFormat>('txt')
+  const [cursor, setCursor] = useState<{ segment: number; offset: number } | null>(null)
 
   async function onFile(file: File) {
     const result = loadDocument(new Uint8Array(await file.arrayBuffer()), file.name)
     if (result.ok) {
       setStudio(result.studio)
+      setCursor(null)
       setFormat(result.studio.format)
       setError(null)
     } else {
@@ -65,14 +68,20 @@ export function App() {
           </div>
           <ol className="cards">
             {studio.segments.map((seg, i) => (
-              <li key={i} className="card">
-                <span className="num">{i + 1}</span>
-                <div className="text">
-                  {seg.text.split('\n').map((line, j) => (
-                    <div key={j} className="line">{line}</div>
-                  ))}
-                </div>
-              </li>
+              <Card
+                key={i}
+                index={i}
+                segment={seg}
+                cursor={cursor?.segment === i ? cursor.offset : null}
+                onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
+                onSplit={() => {
+                  if (!cursor || cursor.segment !== i) return
+                  const next = studio.split(i, cursor.offset)
+                  if (next === studio) return
+                  setStudio(next)
+                  setCursor({ segment: i + 1, offset: 0 })
+                }}
+              />
             ))}
           </ol>
         </>
