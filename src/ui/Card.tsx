@@ -89,6 +89,7 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
           text
         )}
       </div>
+      {segment.note && <div className="note">{segment.note}</div>}
       {hasCursor && (
         <button type="button" className="split" aria-label="Split here" title="Split here (Enter)" onClick={onSplit}>
           ✂

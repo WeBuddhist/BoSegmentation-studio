@@ -13,9 +13,9 @@
 import { computeChanges, type Changes } from './changes'
 import { redoState, undoState, type ChangeLocation } from './history'
 import { applyMerge, mergeExists, type MergeCommand } from './merge'
+import { parseJsonSegments, serializeJsonSegments } from './json'
 
-/** Ticket 08 adds 'json'. */
-export type Format = 'txt' | 'md'
+export type Format = 'txt' | 'md' | 'json'
 export type ExportFormat = Format
 export type { Changes } from './changes'
 
@@ -41,7 +41,7 @@ export interface StudioState {
 }
 
 export interface LoadError {
-  kind: 'invalid-utf8' | 'empty'
+  kind: 'invalid-utf8' | 'empty' | 'invalid-json'
   message: string
 }
 
@@ -50,7 +50,7 @@ export type LoadResult = { ok: true; studio: Studio } | { ok: false; error: Load
 export interface ExportResult {
   text: string
   fileName: string
-  /** Notes dropped by the chosen format (always 0 until Notes exist). */
+  /** Notes dropped by the chosen format (always 0 for json). */
   notesOmitted: number
 }
 
@@ -146,17 +146,19 @@ export class Studio {
   export(format: ExportFormat = this.format): ExportResult {
     const dot = this.fileName.lastIndexOf('.')
     const base = dot > 0 ? this.fileName.slice(0, dot) : this.fileName
+    const fileName = `${base}_corrected.${format}`
+    if (format === 'json') return { text: serializeJsonSegments(this.segments), fileName, notesOmitted: 0 }
     return {
       text: this.segments.map((s) => s.text).join('\n\n') + '\n',
-      fileName: `${base}_corrected.${format}`,
-      notesOmitted: 0,
+      fileName,
+      notesOmitted: this.segments.filter((s) => s.note).length,
     }
   }
 }
 
 function formatOf(fileName: string): Format {
   const ext = fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase()
-  return ext === 'md' ? 'md' : 'txt'
+  return ext === 'md' ? 'md' : ext === 'json' ? 'json' : 'txt'
 }
 
 function parseBlankLineText(raw: string): Segment[] {
@@ -186,14 +188,24 @@ export function loadDocument(bytes: Uint8Array, fileName: string): LoadResult {
     }
   }
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
-  const segments = parseBlankLineText(text)
+  const format = formatOf(fileName)
+  let segments: Segment[]
+  if (format === 'json') {
+    const parsed = parseJsonSegments(text)
+    if (!parsed.ok && parsed.kind === 'invalid-json') {
+      return { ok: false, error: { kind: 'invalid-json', message: `"${fileName}" was not loaded: ${parsed.detail}.` } }
+    }
+    segments = parsed.ok ? parsed.segments : []
+  } else {
+    segments = parseBlankLineText(text)
+  }
   if (segments.length === 0) {
     return { ok: false, error: { kind: 'empty', message: `"${fileName}" is empty: there is no text to load.` } }
   }
   return {
     ok: true,
     studio: new Studio({
-      original: { fileName, format: formatOf(fileName), segments },
+      original: { fileName, format, segments },
       commands: [],
       redo: [],
     }),

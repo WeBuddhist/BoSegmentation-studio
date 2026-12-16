@@ -16,3 +16,6 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
 .merge-control button { font-size: .75rem; }
 .card.changed { border-left: 5px solid #e08a00; }
 .changes { display: flex; gap: .75rem; align-items: center; }
+.card { flex-wrap: wrap; }
+.note { flex-basis: 100%; margin-left: 3.25rem; font-size: .8rem; color: #555; white-space: pre-wrap; }
+.warning { color: #8a5a00; }
