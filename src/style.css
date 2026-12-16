@@ -1,0 +1,9 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #fafaf7; color: #222; }
+main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+.error { color: #a00; }
+.toolbar { display: flex; gap: 1rem; align-items: center; position: sticky; top: 0; background: #fafaf7; padding: .5rem 0; }
+.cards { list-style: none; padding: 0; }
+.card { display: flex; gap: .75rem; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: .75rem; margin: .5rem 0; }
+.num { color: #888; min-width: 2.5rem; text-align: right; }
+.text { font-family: 'Noto Serif Tibetan', serif; font-size: 1.5rem; line-height: 2; white-space: pre-wrap; }
+.line { min-height: 1em; }
