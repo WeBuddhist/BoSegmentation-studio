@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio loads `.json` by file extension: a list of objects, each with a non-empty string `text` and an optional string `note`; an empty `note` means no Note
 - [ ] A JSON file is rejected with a message naming the first entry at fault when it is not a list, an entry lacks a string `text` or has an empty one, `note` is not a string, or an entry has any other field (such as `id`, `flags` or `labels`)

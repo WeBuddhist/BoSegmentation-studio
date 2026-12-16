@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio provides a snapshot (original Document with any Notes, file name, format, command list and redo list, as a plain serialisable value) and restore
 - [ ] Restoring a snapshot gives a Studio with the same Segments, Changes, undo and redo

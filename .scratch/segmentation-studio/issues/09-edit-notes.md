@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Set Note is a Studio command that takes a string; an empty string removes the Note; setting a Note to its current value does nothing and adds no command
 - [ ] Every card shows its Note, or an "Add note" link, which opens a multi-line text box when clicked; this works for `.txt` and `.md` Documents too

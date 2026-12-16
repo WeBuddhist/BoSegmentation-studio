@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The card list renders only the cards on screen; a Document of 10,000+ Segments scrolls smoothly
 - [ ] After a Split or Merge, the card being worked on stays in place on screen

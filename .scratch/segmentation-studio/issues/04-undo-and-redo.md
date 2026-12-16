@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio provides undo, redo, can undo and can redo; undo and redo report where the change happened
 - [ ] Undoing a Split or a Merge gives back exactly the Segments that were there before, whitespace included

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio loads from file bytes: strict UTF-8 (invalid bytes give a clear load error), BOM removed, CRLF and CR changed to LF, and no Unicode normalisation
 - [ ] One or more blank or whitespace-only lines make one Boundary; single line breaks stay inside the Segment as Lines; nothing else is trimmed, so spaces at block edges are kept (ADR 0002)

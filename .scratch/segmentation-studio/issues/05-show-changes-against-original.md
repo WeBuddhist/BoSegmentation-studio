@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio reports Changes: added Boundaries, removed Boundaries and the set of changed Segments
 - [ ] Each Boundary is identified by how many non-whitespace characters come before it; Changes are the set difference between the current and original Boundaries

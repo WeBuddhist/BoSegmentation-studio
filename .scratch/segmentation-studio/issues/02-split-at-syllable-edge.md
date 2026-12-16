@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Studio reports a Segment's Syllable edges: after ་, after any of ། ༎ ༏ ༐ ༑ ༔ ༄ ༅ (a run of marks is one edge, after the last mark), with the edge moved to the end of any spaces that follow; text outside the Tibetan block has edges only after runs of whitespace. A Split never lands inside a run of spaces
 - [ ] Studio snaps any position to the nearest Syllable edge (ties go to the later edge); Split always snaps, never trusting the caller's position

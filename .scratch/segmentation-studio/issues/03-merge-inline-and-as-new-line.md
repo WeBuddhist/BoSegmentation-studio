@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Merge inline and Merge as new Line are Studio commands at a Boundary, identified by the index of the Segment it follows
 - [ ] Merge inline joins the two texts directly with nothing added (any spaces are already at the end of the first Segment, per ADR 0002)
