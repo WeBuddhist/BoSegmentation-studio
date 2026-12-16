@@ -28,7 +28,8 @@ export interface Segment {
 import { applySplit, snap, splitOffset, syllableEdges, type SplitCommand } from './split'
 
 /** Union grows as commands are added (set-note, ...). */
-export type Command = SplitCommand | MergeCommand
+export type SetNoteCommand = { readonly type: 'set-note'; readonly segment: number; readonly note: string }
+export type Command = SplitCommand | MergeCommand | SetNoteCommand
 
 export interface StudioState {
   readonly original: {
@@ -60,7 +61,17 @@ function apply(segments: readonly Segment[], command: Command): readonly Segment
       return applySplit(segments, command)
     case 'merge':
       return applyMerge(segments, command)
+    case 'set-note':
+      return applySetNote(segments, command)
   }
+}
+
+function applySetNote(segments: readonly Segment[], { segment, note }: SetNoteCommand): readonly Segment[] {
+  return segments.map((s, i) => {
+    if (i !== segment) return s
+    if (note === '') return { text: s.text }
+    return { ...s, note }
+  })
 }
 
 export class Studio {
@@ -116,6 +127,17 @@ export class Studio {
   private merge(index: number, mode: 'inline' | 'newline'): Studio {
     if (!mergeExists(this.segments, index)) return this
     return new Studio({ ...this.state, commands: [...this.state.commands, { type: 'merge', index, mode }], redo: [] })
+  }
+
+  /** Set (or, with an empty string, remove) the Note of Segment `index`. Returns this if nothing would change. */
+  setNote(index: number, note: string): Studio {
+    const seg = this.segments[index]
+    if (!seg || (seg.note ?? '') === note) return this
+    return new Studio({
+      ...this.state,
+      commands: [...this.state.commands, { type: 'set-note', segment: index, note }],
+      redo: [],
+    })
   }
 
   /** Added/removed Boundaries versus the Original Segmentation, and which Segments changed. */

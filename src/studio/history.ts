@@ -15,6 +15,8 @@ export function locate(command: Command, undone: boolean): ChangeLocation {
       return undone ? command.segment : command.segment + 1
     case 'merge':
       return command.index
+    case 'set-note':
+      return command.segment
     default:
       return null
   }

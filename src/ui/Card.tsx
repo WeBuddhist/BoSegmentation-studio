@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Segment } from '../studio'
+import { NoteEditor } from './NoteEditor'
 
 interface CardProps {
   index: number
@@ -13,6 +14,7 @@ interface CardProps {
   onSplit: () => void
   /** Up (-1) / Down (+1) arrow: move the cursor to the previous / next card. */
   onNavigate?: (delta: -1 | 1) => void
+  onSetNote: (note: string) => void
   /** Backspace pressed (blocked as an edit); the App may turn it into a Merge. */
   onBackspace: (e: { key: string; shiftKey: boolean; preventDefault(): void }) => void
 }
@@ -39,7 +41,7 @@ function offsetAtPoint(root: HTMLElement, x: number, y: number): number | null {
   return range.toString().length // the cursor marker has no text, so this is the text offset
 }
 
-export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, onNavigate, onBackspace }: CardProps) {
+export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, onNavigate, onSetNote, onBackspace }: CardProps) {
   const textRef = useRef<HTMLDivElement>(null)
   const hasCursor = cursor !== null
 
@@ -94,7 +96,7 @@ export function Card({ index, changed, segment, cursor, onPlaceCursor, onSplit, 
           text
         )}
       </div>
-      {segment.note && <div className="note">{segment.note}</div>}
+      <NoteEditor index={index} note={segment.note} onSetNote={onSetNote} />
       {hasCursor && (
         <button type="button" className="split" aria-label="Split here" title="Split here (Enter)" onClick={onSplit}>
           ✂

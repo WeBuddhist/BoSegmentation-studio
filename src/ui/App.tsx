@@ -122,6 +122,7 @@ export function App() {
                     setCursor({ segment: i + 1, offset: 0 })
                     revealSegment(i + 1)
                   }}
+                  onSetNote={(note) => setStudio(studio.setNote(i, note))}
                   onBackspace={(e) => {
                     const next = mergeOnBackspace(studio, i, cursor?.segment === i ? cursor.offset : -1, e)
                     if (next) {
