@@ -21,8 +21,8 @@ function download(text: string, fileName: string) {
 
 export function App() {
   const [studio, setStudio] = useState<Studio | null>(() => loadSession())
+  const [page, setPage] = useState<'home' | 'studio'>('home')
   const [error, setError] = useState<LoadError | null>(null)
-  const [format, setFormat] = useState<ExportFormat>(() => studio?.format ?? 'txt')
   const [cursor, setCursor] = useState<{ segment: number; offset: number } | null>(null)
   const [reveal, setReveal] = useState<{ index: number; token: number } | null>(null)
   const revealSegment = (index: number) => setReveal((r) => ({ index, token: (r?.token ?? 0) + 1 }))
@@ -32,13 +32,22 @@ export function App() {
     if (studio) setSaveFailed(!saveSession(studio))
   }, [studio])
 
+  // A file picked while another Document is saved waits here until the user confirms the replace.
+  const [pending, setPending] = useState<File | null>(null)
+
+  function onPick(file: File) {
+    setError(null)
+    if (studio) setPending(file)
+    else void onFile(file)
+  }
+
   async function onFile(file: File) {
-    if (studio && !window.confirm(`"${studio.fileName}" is open. Loading a new file replaces it. Export your work first if you want to keep it. Continue?`)) return
+    setPending(null)
     const result = loadDocument(new Uint8Array(await file.arrayBuffer()), file.name)
     if (result.ok) {
       setStudio(result.studio)
+      setPage('studio')
       setCursor(null)
-      setFormat(result.studio.format)
       setError(null)
     } else {
       setError(result.error)
@@ -56,45 +65,73 @@ export function App() {
     } else setCursor(null)
   }
   useUndoRedoShortcuts(studio, onHistoryStep)
-  const notesOmitted = studio ? studio.notesOmitted(format) : 0
-  const unsafeSegments = studio ? studio.unsafeSegments(format) : 0
+  const notesOmitted = studio ? studio.notesOmitted('txt') : 0
+  const unsafeSegments = studio ? studio.unsafeSegments('txt') : 0
+
+  if (page === 'home' || !studio) {
+    return (
+      <main className="landing">
+        <h1>BoSegmentation Studio</h1>
+        <p className="intro">
+          Review where a Tibetan text is divided into Segments. Upload a Document, then split, merge and annotate its Segments and export the result.
+        </p>
+        <label className="upload">
+          Upload a .txt, .md or .json Document
+          <input
+            type="file"
+            accept=".txt,.md,.json"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) onPick(f)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <div role="alert" className="error">{error?.message}</div>
+        {studio && pending && (
+          <div className="confirm-replace" role="alertdialog" aria-label="Replace Document">
+            <p>
+              Load <strong>{pending.name}</strong>? It replaces <strong>{studio.fileName}</strong> and its unsaved edits. Export first if you
+              want to keep them.
+            </p>
+            <button type="button" className="primary" onClick={() => void onFile(pending)}>
+              Load {pending.name}
+            </button>{' '}
+            <button type="button" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
+        {studio && !pending && (
+          <p>
+            <button type="button" onClick={() => setPage('studio')}>
+              Continue with {studio.fileName}
+            </button>
+          </p>
+        )}
+      </main>
+    )
+  }
 
   return (
     <main>
       <h1>BoSegmentation Studio</h1>
-      <label className="upload">
-        Upload a .txt, .md or .json Document
-        <input
-          type="file"
-          accept=".txt,.md,.json"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void onFile(f)
-            e.target.value = ''
-          }}
-        />
-      </label>
-      <div role="alert" className="error">{error?.message}</div>
       <div role="status" className="notices">
-        {studio && saveFailed && <p className="warning">Could not save your work in this browser. Export now.</p>}
-        {studio && notesOmitted > 0 && (
-          <p className="warning">{count(notesOmitted, 'Note', 'Notes')} will not be included</p>
+        {saveFailed && <p className="warning">Could not save your work in this browser. Export now.</p>}
+        {notesOmitted > 0 && (
+          <p className="warning">{count(notesOmitted, 'Note', 'Notes')} will not be included in .txt or .md exports (use .json to keep them)</p>
         )}
-        {studio && unsafeSegments > 0 && (
+        {unsafeSegments > 0 && (
           <p className="warning">
-            {count(unsafeSegments, 'Segment contains', 'Segments contain')} a blank line and will not reload the same from .{format}
+            {count(unsafeSegments, 'Segment contains', 'Segments contain')} a blank line and will not reload the same from .txt or .md
           </p>
         )}
       </div>
-      {!studio && (
-        <p className="intro">
-          Review where a Tibetan text is divided into Segments. Upload a Document, then split, merge and annotate its Segments and export the result.
-        </p>
-      )}
       {studio && (
         <>
           <div className="toolbar">
             <div className="toolbar-group">
+              <button type="button" onClick={() => { setError(null); setPage('home') }}>← Home</button>
               <strong title="Current Document">{studio.fileName}</strong>
               <span>{count(studio.segments.length, 'Segment', 'Segments')}</span>
             </div>
@@ -103,30 +140,27 @@ export function App() {
               <UndoRedoButtons studio={studio} onStep={onHistoryStep} />
             </div>
             <div className="toolbar-group">
-              <label>
-                Export as{' '}
-                <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
-                  <option value="txt">.txt</option>
-                  <option value="md">.md</option>
-                  <option value="json">.json</option>
-                </select>
-              </label>
               <TextSize />
             </div>
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                const out = studio.export(format)
-                download(out.text, out.fileName)
-              }}
-            >
-              Export
-            </button>
+            <div className="toolbar-group export-group" role="group" aria-label="Export">
+              {(['txt', 'json', 'md'] as ExportFormat[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={f === 'txt' ? 'primary' : undefined}
+                  onClick={() => {
+                    const out = studio.export(f)
+                    download(out.text, out.fileName)
+                  }}
+                >
+                  Export .{f}
+                </button>
+              ))}
+            </div>
           </div>
           <p className="hint">
             Click in a Segment to place the cursor, then press Enter to split. Backspace at the start merges with the Segment above
-            (Shift+Backspace merges as a new Line). Up and Down arrows move between Segments.
+            (Shift+Backspace merges as a new Line). Left and Right arrows move by Syllable, Up and Down between Segments.
           </p>
           <CardList
             count={studio.segments.length}
@@ -139,7 +173,17 @@ export function App() {
                   changed={changedSegments.has(i)}
                   segment={studio.segments[i]}
                   cursor={cursor?.segment === i ? cursor.offset : null}
-                  onPlaceCursor={(raw) => setCursor({ segment: i, offset: studio.snap(i, raw) })}
+                  syllables={studio.syllableCount(i)}
+                  onPlaceCursor={(raw) => {
+                    const offset = studio.snap(i, raw)
+                    setCursor({ segment: i, offset })
+                    return offset
+                  }}
+                  onStep={(from, direction) => {
+                    const offset = studio.adjacentEdge(i, from, direction)
+                    setCursor({ segment: i, offset })
+                    return offset
+                  }}
                   onNavigate={(delta) => {
                     const to = i + delta
                     if (to < 0 || to >= studio.segments.length) return

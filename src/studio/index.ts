@@ -25,7 +25,7 @@ export interface Segment {
   readonly note?: string
 }
 
-import { applySplit, snap, splitOffset, syllableEdges, type SplitCommand } from './split'
+import { adjacentEdge, applySplit, countSyllables, snap, splitOffset, syllableEdges, type SplitCommand } from './split'
 
 /** Union grows as commands are added (set-note, ...). */
 export type SetNoteCommand = { readonly type: 'set-note'; readonly segment: number; readonly note: string }
@@ -120,6 +120,16 @@ export class Studio {
   /** Nearest Syllable edge to `position` in Segment `index`; ties go to the later edge. */
   snap(index: number, position: number): number {
     return snap(this.segments[index]?.text ?? '', position)
+  }
+
+  /** The Syllable edge before (-1) or after (+1) `position` in Segment `index`. */
+  adjacentEdge(index: number, position: number, direction: -1 | 1): number {
+    return adjacentEdge(this.segments[index]?.text ?? '', position, direction)
+  }
+
+  /** How many Syllables Segment `index` has. */
+  syllableCount(index: number): number {
+    return countSyllables(this.segments[index]?.text ?? '')
   }
 
   /** Split Segment `index` at the Syllable edge nearest `position`. Returns this if nothing would change. */

@@ -45,6 +45,19 @@ export function snap(text: string, position: number): number {
   return best
 }
 
+/** The Syllable edge before (-1) or after (+1) `position`; stays at the Segment's start or end. */
+export function adjacentEdge(text: string, position: number, direction: -1 | 1): number {
+  const edges = syllableEdges(text)
+  return direction === 1
+    ? (edges.find((e) => e > position) ?? text.length)
+    : (edges.filter((e) => e < position).pop() ?? 0)
+}
+
+/** How many Syllables `text` has: runs of Tibetan letters, so marks, digits and spaces do not count. */
+export function countSyllables(text: string): number {
+  return text.match(/[\u0F00\u0F40-\u0F6C][\u0F00\u0F40-\u0F6C\p{M}]*/gu)?.length ?? 0
+}
+
 /** The snapped offset a Split would use, or null if it would do nothing. */
 export function splitOffset(text: string, position: number): number | null {
   const offset = snap(text, position)
