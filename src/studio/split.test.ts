@@ -73,6 +73,39 @@ describe('snapping', () => {
   })
 })
 
+describe('stepping between Syllable edges', () => {
+  it('goes to the next or previous edge, from an edge or from inside a Syllable', () => {
+    const s = load('བཀྲ་ཤིས།  བདེ་') // edges 0 4 10 14
+    expect(s.syllableEdges(0)).toEqual([0, 4, 10, 14])
+    expect(s.adjacentEdge(0, 0, 1)).toBe(4)
+    expect(s.adjacentEdge(0, 4, 1)).toBe(10)
+    expect(s.adjacentEdge(0, 5, 1)).toBe(10)
+    expect(s.adjacentEdge(0, 10, -1)).toBe(4)
+    expect(s.adjacentEdge(0, 5, -1)).toBe(4)
+  })
+
+  it('stays at the start and end of the Segment', () => {
+    const s = load('ཀ་ཁ་')
+    expect(s.adjacentEdge(0, 0, -1)).toBe(0)
+    expect(s.adjacentEdge(0, 4, 1)).toBe(4)
+  })
+})
+
+describe('counting Syllables', () => {
+  it.each([
+    ['ཀ་ཁ་ག་', 3],
+    ['ཀ་ཁ་ག', 3],
+    ['ང་།  །ཁྱེད་', 2],
+    ['༄༅། །ཀ་', 1],
+    ['ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྃ།', 5],
+    ['ཀ\nཁ', 2],
+    ['ཀ༌ཁ', 2],
+    ['༡༢ abc', 0],
+  ])('%j has %i', (text, n) => {
+    expect(load(text).syllableCount(0)).toBe(n)
+  })
+})
+
 describe('Split', () => {
   it('divides a Segment into two at a Syllable edge', () => {
     const s = load(`ཀ་ཁ་ག་\n\n${PROSE_2}`).split(0, 2)
