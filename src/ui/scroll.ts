@@ -18,3 +18,12 @@ export function registerScroll(fn: (index: number, align?: Align) => void): () =
 export function scrollToSegment(index: number, align: Align = 'center'): void {
   active?.(index, align)
 }
+
+/** Index of the first Segment showing below the sticky toolbar; 0 when no cards are rendered. */
+export function topSegment(): number {
+  const edge = document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 0
+  const rows = [...document.querySelectorAll<HTMLElement>('.vrow')]
+  // Rows are not always in page order in the DOM, so take the lowest index in view.
+  const visible = rows.filter((r) => r.getBoundingClientRect().bottom > edge + 8).map((r) => Number(r.dataset.index))
+  return visible.length ? Math.min(...visible) : 0
+}
