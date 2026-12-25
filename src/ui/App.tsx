@@ -1,11 +1,11 @@
 import { Card } from './Card'
 import { ChangeNav } from './ChangeNav'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CardList } from './CardList'
 import { TextSize } from './TextSize'
-import { loadSession, saveSession } from './savedSession'
+import { loadPlace, loadSession, savePlace, saveSession } from './savedSession'
 import { UndoRedoButtons, useUndoRedoShortcuts } from './UndoRedo'
-import { scrollToSegment } from './scroll'
+import { scrollToSegment, topSegment } from './scroll'
 import { count } from './plural'
 import { MergeControl, mergeOnBackspace } from './MergeControl'
 import { loadDocument, type ExportFormat, type LoadError, type Studio } from '../studio'
@@ -21,9 +21,10 @@ function download(text: string, fileName: string) {
 
 export function App() {
   const [studio, setStudio] = useState<Studio | null>(() => loadSession())
-  const [page, setPage] = useState<'home' | 'studio'>('home')
+  const [initialPlace] = useState(() => loadPlace(studio))
+  const [page, setPage] = useState(initialPlace.page)
   const [error, setError] = useState<LoadError | null>(null)
-  const [cursor, setCursor] = useState<{ segment: number; offset: number } | null>(null)
+  const [cursor, setCursor] = useState(initialPlace.cursor)
   const [reveal, setReveal] = useState<{ index: number; token: number } | null>(null)
   const revealSegment = (index: number) => setReveal((r) => ({ index, token: (r?.token ?? 0) + 1 }))
 
@@ -31,6 +32,28 @@ export function App() {
   useEffect(() => {
     if (studio) setSaveFailed(!saveSession(studio))
   }, [studio])
+
+  // Browsers unload idle tabs and reload them on return, so come back to the same page and Segment.
+  useEffect(() => {
+    if (initialPlace.page !== 'studio' || !studio) return
+    // The browser's own restore works in pixels, which the virtual list's estimated heights throw off.
+    history.scrollRestoration = 'manual'
+    if (initialPlace.top > 0) scrollToSegment(initialPlace.top, 'start')
+  }, [])
+  const restored = useRef(false)
+  useEffect(() => {
+    const save = () => savePlace({ page, cursor, top: topSegment() })
+    // On load the scroll above has not happened yet, so saving now would record the top of the page.
+    if (restored.current) save()
+    restored.current = true
+    // Scrolling alone does not re-render, so save again as the page is hidden or closed.
+    document.addEventListener('visibilitychange', save)
+    window.addEventListener('pagehide', save)
+    return () => {
+      document.removeEventListener('visibilitychange', save)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [page, cursor])
 
   // A file picked while another Document is saved waits here until the user confirms the replace.
   const [pending, setPending] = useState<File | null>(null)

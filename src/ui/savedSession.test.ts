@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadDocument } from '../studio'
 import { enc, PROSE_1, PROSE_2 } from '../studio/fixtures'
-import { loadSession, saveSession, SESSION_KEY } from './savedSession'
+import { loadPlace, loadSession, PLACE_KEY, savePlace, saveSession, SESSION_KEY } from './savedSession'
 
 function memory() {
   const m = new Map<string, string>()
@@ -44,5 +44,30 @@ describe('saved session', () => {
     expect(saveSession(doc(), memory())).toBe(true)
     expect(saveSession(doc(), broken)).toBe(false)
     expect(saveSession(doc(), null)).toBe(false)
+  })
+})
+
+describe('saved place', () => {
+  it('returns to the same page, cursor and scroll position', () => {
+    const store = memory()
+    const place = { page: 'studio' as const, cursor: { segment: 1, offset: 0 }, top: 1 }
+    savePlace(place, store)
+    expect(loadPlace(doc(), store)).toEqual(place)
+    savePlace({ page: 'home', cursor: null, top: 0 }, store)
+    expect(loadPlace(doc(), store).page).toBe('home')
+  })
+  it('opens a saved Document in the studio when no usable place is saved', () => {
+    const store = memory()
+    const start = { page: 'studio', cursor: null, top: 0 }
+    expect(loadPlace(doc(), store)).toEqual(start)
+    store.setItem(PLACE_KEY, '{nope')
+    expect(loadPlace(doc(), store)).toEqual(start)
+    expect(loadPlace(doc(), null)).toEqual(start)
+    expect(loadPlace(null, store).page).toBe('home')
+  })
+  it('ignores Segments the Document does not have', () => {
+    const store = memory()
+    savePlace({ page: 'studio', cursor: { segment: 99, offset: 0 }, top: 99 }, store)
+    expect(loadPlace(doc(), store)).toEqual({ page: 'studio', cursor: null, top: 0 })
   })
 })
